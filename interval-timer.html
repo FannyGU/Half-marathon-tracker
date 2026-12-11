@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F5EF">
+<title>Interval timer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&display=swap');
+
+  :root{
+    --bg:#F7F5EF;
+    --card:#FFFFFF;
+    --ink:#1C231A;
+    --muted:#6B6F62;
+    --border:#E2DED2;
+    --accent:#E0552A;
+    --accent-dark:#A63C1C;
+    --accent-bg:#FCE9E2;
+    --done:#3F6B4F;
+    --done-bg:#E7F0E9;
+    --recovery:#B98A3E;
+    --recovery-bg:#FBF1DF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    padding:32px 20px 80px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:560px;margin:0 auto;}
+  .hidden{display:none !important;}
+
+  header{margin-bottom:24px;}
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;letter-spacing:0.08em;
+    color:var(--accent-dark);text-transform:uppercase;margin:0 0 6px;
+  }
+  h1{
+    font-family:'Oswald', sans-serif;font-weight:600;font-size:32px;
+    letter-spacing:0.01em;text-transform:uppercase;margin:0 0 4px;
+  }
+  .sub{color:var(--muted);font-size:14px;margin:0;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:18px 20px;
+    margin-top:16px;
+  }
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;}
+  .card-title{
+    font-family:'Oswald', sans-serif;font-size:17px;font-weight:600;
+    text-transform:uppercase;letter-spacing:0.01em;
+  }
+  .mono{font-family:'JetBrains Mono', monospace;font-size:12px;color:var(--muted);}
+  .card-note{font-size:13px;color:var(--muted);margin:2px 0 14px;}
+
+  .tag{
+    font-family:'JetBrains Mono', monospace;font-size:11px;text-transform:uppercase;
+    letter-spacing:0.04em;padding:2px 8px;border-radius:5px;
+    background:var(--recovery-bg);color:var(--recovery);white-space:nowrap;
+  }
+  .tag.run{background:var(--accent-bg);color:var(--accent-dark);}
+  .tag.rest{background:var(--done-bg);color:var(--done);}
+
+  /* step list */
+  .steps{border-top:1px solid var(--border);margin:0 -20px;}
+  .step-row{
+    display:flex;align-items:center;gap:10px;
+    padding:9px 20px;border-bottom:1px solid var(--border);font-size:14px;
+  }
+  .step-row:last-child{border-bottom:none;}
+  .step-row .lbl{flex:1;font-weight:500;}
+  .step-row .lbl small{display:block;font-weight:400;color:var(--muted);font-size:12px;}
+  .step-row .dur{font-family:'JetBrains Mono', monospace;font-size:13px;}
+  .bar{width:4px;align-self:stretch;border-radius:2px;background:var(--recovery);}
+  .bar.run{background:var(--accent);}
+  .bar.rest{background:var(--done);}
+
+  /* form */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .field label b{font-weight:500;color:var(--ink);}
+  .time-in{display:flex;align-items:center;gap:4px;}
+  .time-in span{font-family:'JetBrains Mono', monospace;color:var(--muted);}
+  input[type=number]{
+    width:100%;font-family:'JetBrains Mono', monospace;font-size:18px;
+    padding:9px 10px;border:1px solid var(--border);border-radius:8px;
+    background:var(--bg);color:var(--ink);text-align:center;
+    -moz-appearance:textfield;
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  input[type=number]:focus{outline:none;border-color:var(--accent);background:var(--card);}
+  .field.run input{border-left:3px solid var(--accent);}
+  .field.rest input{border-left:3px solid var(--done);}
+  .summary-line{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--border);
+  }
+  .err{color:var(--accent-dark);font-size:12px;min-height:16px;margin-top:6px;}
+
+  button{
+    font-family:'Inter',sans-serif;font-size:13px;background:transparent;
+    border:1px solid var(--border);color:var(--muted);
+    padding:7px 14px;border-radius:8px;cursor:pointer;
+  }
+  button:hover{border-color:var(--accent-dark);color:var(--accent-dark);}
+  .btn-primary{
+    background:var(--ink);color:var(--bg);border-color:var(--ink);
+    font-family:'Oswald',sans-serif;font-size:15px;font-weight:500;
+    letter-spacing:0.04em;text-transform:uppercase;padding:10px 22px;
+  }
+  .btn-primary:hover{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff;}
+
+  /* timer view */
+  .timer{
+    border-radius:18px;border:1px solid var(--border);background:var(--card);
+    padding:22px 20px 20px;margin-top:16px;transition:background .3s ease;
+    text-align:center;
+  }
+  .timer.run{background:var(--accent-bg);border-color:#F2C3B1;}
+  .timer.rest{background:var(--done-bg);border-color:#C6DACB;}
+  .timer.easy{background:var(--recovery-bg);border-color:#EED9B3;}
+  .t-top{display:flex;justify-content:space-between;align-items:center;}
+  .phase-name{
+    font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;
+    font-size:40px;letter-spacing:0.02em;margin:18px 0 0;line-height:1;
+  }
+  .timer.run .phase-name{color:var(--accent-dark);}
+  .timer.rest .phase-name{color:var(--done);}
+  .timer.easy .phase-name{color:var(--recovery);}
+  .phase-zone{font-family:'JetBrains Mono', monospace;font-size:13px;color:var(--muted);margin-top:6px;}
+  .clock{
+    font-family:'JetBrains Mono', monospace;font-weight:500;
+    font-size:clamp(72px, 24vw, 128px);line-height:1;margin:18px 0 18px;
+    font-variant-numeric:tabular-nums;letter-spacing:-0.02em;
+  }
+  .lane{
+    position:relative;height:10px;border-radius:6px;overflow:hidden;
+    background:rgba(28,35,26,0.08);
+  }
+  .lane-fill{position:absolute;left:0;top:0;bottom:0;background:var(--ink);opacity:.75;}
+  .timer.run .lane-fill{background:var(--accent);opacity:1;}
+  .timer.rest .lane-fill{background:var(--done);opacity:1;}
+  .timer.easy .lane-fill{background:var(--recovery);opacity:1;}
+  .next{font-size:13px;color:var(--muted);margin-top:12px;}
+  .next b{color:var(--ink);font-weight:500;}
+
+  .overall{margin-top:16px;}
+  .overall .track-top{display:flex;justify-content:space-between;margin-bottom:8px;}
+  .overall .lane{
+    height:14px;border:1px solid var(--border);border-radius:7px;
+    background:repeating-linear-gradient(90deg,#EDEAE0 0,#EDEAE0 10px,#E4E0D3 10px,#E4E0D3 11px);
+  }
+  .overall .lane-fill{background:var(--accent);opacity:1;}
+
+  .controls{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap;}
+  .controls{flex-wrap:nowrap;}
+  .controls button{flex:1;max-width:170px;padding-left:8px;padding-right:8px;}
+
+  .done-card{text-align:center;padding:30px 20px;}
+  .done-card .phase-name{color:var(--done);margin-top:0;}
+  .done-card p{color:var(--muted);font-size:14px;}
+
+  .footer-row{display:flex;justify-content:space-between;align-items:center;margin-top:22px;}
+  .status{font-size:12px;color:var(--muted);font-family:'JetBrains Mono', monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Interval trainer · goal sub-2:00</p>
+    <h1>Interval timer</h1>
+    <p class="sub">Pick the 4x4 or set a quick run / pause session</p>
+  </header>
+
+  <!-- SETUP -->
+  <section id="setup">
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Norwegian 4x4</span>
+        <span class="mono" id="preset-total"></span>
+      </div>
+      <p class="card-note">Your weekly quality session. Recover with an easy jog, not standing still.</p>
+      <div class="steps" id="preset-steps"></div>
+      <div class="summary-line">
+        <span class="tag run">Zone 4-5</span>
+        <button class="btn-primary" id="start-preset">Start 4x4</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Quick intervals</span>
+        <span class="tag">clears after each session</span>
+      </div>
+      <p class="card-note">Set run and pause times. Nothing is saved: fields reset when the session ends.</p>
+
+      <div class="grid">
+        <div class="field run">
+          <label><b>Run</b> · min : sec</label>
+          <div class="time-in">
+            <input type="number" id="run-m" min="0" max="99" inputmode="numeric" placeholder="0">
+            <span>:</span>
+            <input type="number" id="run-s" min="0" max="59" inputmode="numeric" placeholder="00">
+          </div>
+        </div>
+        <div class="field rest">
+          <label><b>Pause</b> · min : sec</label>
+          <div class="time-in">
+            <input type="number" id="rest-m" min="0" max="99" inputmode="numeric" placeholder="0">
+            <span>:</span>
+            <input type="number" id="rest-s" min="0" max="59" inputmode="numeric" placeholder="00">
+          </div>
+        </div>
+        <div class="field">
+          <label><b>Rounds</b></label>
+          <input type="number" id="rounds" min="1" max="99" inputmode="numeric" placeholder="0">
+        </div>
+        <div class="field">
+          <label><b>Warm-up / cool-down</b> · min</label>
+          <div class="time-in">
+            <input type="number" id="warm-m" min="0" max="60" inputmode="numeric" placeholder="0">
+            <span>/</span>
+            <input type="number" id="cool-m" min="0" max="60" inputmode="numeric" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="err" id="custom-err"></div>
+      <div class="summary-line">
+        <span class="mono" id="custom-total">Total —</span>
+        <button class="btn-primary" id="start-custom">Start</button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- RUNNING -->
+  <section id="running" class="hidden">
+    <div class="timer" id="timer">
+      <div class="t-top">
+        <span class="mono" id="t-session"></span>
+        <span class="mono" id="t-round"></span>
+      </div>
+      <div class="phase-name" id="t-phase">Ready</div>
+      <div class="phase-zone" id="t-zone"></div>
+      <div class="clock" id="t-clock">0:00</div>
+      <div class="lane"><div class="lane-fill" id="t-step-fill"></div></div>
+      <div class="next" id="t-next"></div>
+    </div>
+
+    <div class="card overall">
+      <div class="track-top">
+        <span class="mono">Session</span>
+        <span class="mono" id="t-elapsed">0:00 / 0:00</span>
+      </div>
+      <div class="lane"><div class="lane-fill" id="t-total-fill"></div></div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-back" title="Restart this step">&#9664;&#9664; Restart step</button>
+      <button class="btn-primary" id="btn-pause">Pause</button>
+      <button id="btn-skip" title="Skip to next step">Skip &#9654;&#9654;</button>
+    </div>
+    <div class="footer-row">
+      <button id="btn-sound">Sound: on</button>
+      <button id="btn-end">End session</button>
+    </div>
+  </section>
+
+  <!-- DONE -->
+  <section id="finished" class="hidden">
+    <div class="card done-card">
+      <div class="phase-name">Session done</div>
+      <p id="done-text"></p>
+      <button class="btn-primary" id="btn-again">Back to setup</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ---------- session definitions ---------- */
+// type: run (orange) · rest (green) · easy (amber: warm-up / cool-down)
+const PRESET = {
+  name: 'Norwegian 4x4',
+  steps: (() => {
+    const s = [{label:'Warm-up', type:'easy', zone:'Zone 2 · easy jog', sec:10*60}];
+    for (let i = 1; i <= 4; i++) {
+      s.push({label:'Run', type:'run', zone:'Zone 4-5 · hard, controlled', sec:4*60, round:i, rounds:4});
+      if (i < 4) s.push({label:'Recover', type:'rest', zone:'Zone 2 · active jog', sec:3*60, round:i, rounds:4});
+    }
+    s.push({label:'Cool-down', type:'easy', zone:'Zone 1-2 · very easy', sec:5*60});
+    return s;
+  })()
+};
+
+const $ = id => document.getElementById(id);
+const fmt = sec => {
+  sec = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+};
+const totalOf = steps => steps.reduce((a, s) => a + s.sec, 0);
+
+/* ---------- preset card ---------- */
+function renderPreset(){
+  const rows = [
+    ['easy', 'Warm-up', 'Zone 2 · easy jog', '10:00'],
+    ['run', '4 × Run', 'Zone 4-5 · hard, controlled', '4:00'],
+    ['rest', '3 × Recover', 'Zone 2 · active jog between reps', '3:00'],
+    ['easy', 'Cool-down', 'Zone 1-2', '5:00'],
+  ];
+  $('preset-steps').innerHTML = rows.map(([t, l, z, d]) =>
+    `<div class="step-row"><span class="bar ${t === 'easy' ? '' : t}"></span>
+     <span class="lbl">${l}<small>${z}</small></span><span class="dur">${d}</span></div>`).join('');
+  $('preset-total').textContent = fmt(totalOf(PRESET.steps)) + ' total';
+}
+
+/* ---------- custom builder (not persisted) ---------- */
+const customIds = ['run-m','run-s','rest-m','rest-s','rounds','warm-m','cool-m'];
+const num = id => Math.max(0, parseInt($(id).value, 10) || 0);
+
+function buildCustom(){
+  const run = num('run-m') * 60 + Math.min(59, num('run-s'));
+  const rest = num('rest-m') * 60 + Math.min(59, num('rest-s'));
+  const rounds = num('rounds');
+  const warm = num('warm-m') * 60, cool = num('cool-m') * 60;
+  if (!run || !rounds) return null;
+  const s = [];
+  if (warm) s.push({label:'Warm-up', type:'easy', zone:'easy jog', sec:warm});
+  for (let i = 1; i <= rounds; i++) {
+    s.push({label:'Run', type:'run', zone:'', sec:run, round:i, rounds});
+    if (rest && i < rounds) s.push({label:'Pause', type:'rest', zone:'', sec:rest, round:i, rounds});
+  }
+  if (cool) s.push({label:'Cool-down', type:'easy', zone:'easy jog', sec:cool});
+  return s;
+}
+function updateCustomTotal(){
+  const s = buildCustom();
+  $('custom-total').textContent = s ? 'Total ' + fmt(totalOf(s)) : 'Total —';
+  $('custom-err').textContent = '';
+}
+function clearCustom(){
+  customIds.forEach(id => $(id).value = '');
+  updateCustomTotal();
+}
+customIds.forEach(id => $(id).addEventListener('input', updateCustomTotal));
+
+/* ---------- sound, voice, vibration, wake lock ---------- */
+let audioCtx = null, soundOn = true, wakeLock = null;
+function initAudio(){
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch(e) {}
+}
+function beep(freq, ms, when = 0){
+  if (!soundOn || !audioCtx) return;
+  try {
+    const t = audioCtx.currentTime + when;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + ms / 1000 + 0.02);
+  } catch(e) {}
+}
+function say(text){
+  if (!soundOn || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch(e) {}
+}
+function buzz(pattern){ try { navigator.vibrate && navigator.vibrate(pattern); } catch(e) {} }
+async function keepAwake(){
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+}
+function releaseAwake(){ try { wakeLock && wakeLock.release(); } catch(e) {} wakeLock = null; }
+
+/* ---------- timer engine (timestamp based, survives tab throttling) ---------- */
+let S = null; // {name, steps, idx, stepEnd, remaining, paused, lastCue, isCustom, startedAt}
+let ticker = null;
+
+function startSession(name, steps, isCustom){
+  initAudio();
+  S = {name, steps, idx: 0, paused: false, isCustom, lastCue: null, startedAt: Date.now()};
+  S.stepEnd = performance.now() + steps[0].sec * 1000;
+  show('running');
+  $('t-session').textContent = name;
+  $('btn-pause').textContent = 'Pause';
+  announce(steps[0], true);
+  keepAwake();
+  clearInterval(ticker);
+  ticker = setInterval(tick, 100);
+  tick();
+}
+
+function announce(step, first){
+  beep(first ? 660 : 880, 450);
+  buzz(step.type === 'run' ? [300, 100, 300] : [500]);
+  const mins = step.sec >= 60 ? Math.round(step.sec / 60 * 10) / 10 + ' minutes' : step.sec + ' seconds';
+  const r = step.round && step.type === 'run' ? `, round ${step.round} of ${step.rounds}` : '';
+  say(`${step.label}${r}. ${mins}`);
+}
+
+function remainingSec(){
+  return S.paused ? S.remaining / 1000 : (S.stepEnd - performance.now()) / 1000;
+}
+
+function tick(){
+  if (!S || S.paused) return;
+  const now = performance.now();
+  // advance (possibly several steps, if the phone slept)
+  let advanced = false;
+  while (now >= S.stepEnd) {
+    S.idx++;
+    if (S.idx >= S.steps.length) return finish(true);
+    S.stepEnd += S.steps[S.idx].sec * 1000;
+    advanced = true;
+  }
+  if (advanced) { S.lastCue = null; announce(S.steps[S.idx]); }
+
+  const rem = remainingSec();
+  const whole = Math.ceil(rem);
+  if (whole <= 3 && whole >= 1 && S.lastCue !== whole && S.steps[S.idx].sec > 5) {
+    S.lastCue = whole; beep(520, 140);
+  }
+  draw(rem);
+}
+
+function draw(rem){
+  const step = S.steps[S.idx];
+  const t = $('timer');
+  t.className = 'timer ' + step.type;
+  $('t-phase').textContent = step.label;
+  $('t-zone').textContent = step.zone || '';
+  $('t-round').textContent = step.round ? `Round ${step.round} / ${step.rounds}` : '';
+  $('t-clock').textContent = fmt(rem);
+  $('t-step-fill').style.width = (100 * (1 - rem / step.sec)) + '%';
+
+  const nxt = S.steps[S.idx + 1];
+  $('t-next').innerHTML = nxt ? `Next: <b>${nxt.label}</b> · ${fmt(nxt.sec)}` : 'Last step';
+
+  const total = totalOf(S.steps);
+  const done = totalOf(S.steps.slice(0, S.idx)) + (step.sec - rem);
+  $('t-elapsed').textContent = fmt(done) + ' / ' + fmt(total);
+  $('t-total-fill').style.width = (100 * done / total) + '%';
+}
+
+function togglePause(){
+  if (!S) return;
+  initAudio();
+  if (S.paused) {
+    S.stepEnd = performance.now() + S.remaining;
+    S.paused = false;
+    $('btn-pause').textContent = 'Pause';
+    keepAwake();
+  } else {
+    S.remaining = S.stepEnd - performance.now();
+    S.paused = true;
+    $('btn-pause').textContent = 'Resume';
+    $('t-phase').textContent = 'Paused';
+  }
+}
+
+function skip(){
+  if (!S) return;
+  S.idx++;
+  if (S.idx >= S.steps.length) return finish(true);
+  const dur = S.steps[S.idx].sec * 1000;
+  if (S.paused) S.remaining = dur; else S.stepEnd = performance.now() + dur;
+  S.lastCue = null;
+  announce(S.steps[S.idx]);
+  draw(remainingSec());
+  if (S.paused) $('t-phase').textContent = 'Paused';
+}
+
+function restartStep(){
+  if (!S) return;
+  const dur = S.steps[S.idx].sec * 1000;
+  if (S.paused) S.remaining = dur; else S.stepEnd = performance.now() + dur;
+  S.lastCue = null;
+  draw(remainingSec());
+}
+
+let endArmed = false;
+function endSession(){
+  if (!endArmed) {
+    endArmed = true;
+    $('btn-end').textContent = 'Tap again to end';
+    setTimeout(() => { endArmed = false; $('btn-end').textContent = 'End session'; }, 2500);
+    return;
+  }
+  endArmed = false;
+  $('btn-end').textContent = 'End session';
+  finish(false);
+}
+
+function finish(completed){
+  clearInterval(ticker);
+  releaseAwake();
+  const mins = Math.round((Date.now() - S.startedAt) / 60000);
+  if (completed) {
+    beep(660, 200); beep(880, 200, 0.22); beep(1100, 450, 0.44);
+    buzz([200, 100, 200, 100, 600]);
+    say('Session complete. Nice work.');
+  }
+  $('done-text').textContent = completed
+    ? `${S.name} finished · ${mins} min. Remember to tick it off in your tracker.`
+    : `${S.name} ended early after ${mins} min.`;
+  if (S.isCustom) clearCustom();          // custom intervals are wiped after each session
+  S = null;
+  show('finished');
+}
+
+function show(id){
+  ['setup','running','finished'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- wiring ---------- */
+$('start-preset').addEventListener('click', () => startSession(PRESET.name, PRESET.steps, false));
+$('start-custom').addEventListener('click', () => {
+  const steps = buildCustom();
+  if (!steps) { $('custom-err').textContent = 'Set a run time and at least 1 round.'; return; }
+  startSession('Quick intervals', steps, true);
+});
+$('btn-pause').addEventListener('click', togglePause);
+$('btn-skip').addEventListener('click', skip);
+$('btn-back').addEventListener('click', restartStep);
+$('btn-end').addEventListener('click', endSession);
+$('btn-again').addEventListener('click', () => show('setup'));
+$('btn-sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('btn-sound').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+  if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && S && e.target.tagName !== 'INPUT') { e.preventDefault(); togglePause(); }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S) { if (!S.paused) keepAwake(); tick(); }
+});
+
+renderPreset();
+clearCustom();
+</script>
+</body>
+</html>
